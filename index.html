@@ -1,0 +1,1082 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AED救助すごろく (複数対戦版)</title>
+    <style>
+        body {
+            font-family: 'Arial', sans-serif;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            min-height: 10vh;
+            margin: 0;
+            background-color: #f0f8ff;
+            color: #333;
+            padding: 20px;
+            box-sizing: border-box;
+        }
+
+        .game-title {
+            font-size: 2.5em;
+            color: #006400;
+            margin-bottom: 20px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.2);
+            text-align: center;
+        }
+
+        .game-container {
+            text-align: center;
+            width: 90%;
+            max-width: 1000px;
+        }
+
+        /* --- プレイヤー設定画面 --- */
+        #player-setup {
+            background-color: #fff;
+            padding: 30px;
+            border-radius: 10px;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
+            max-width: 400px;
+            width: 90%;
+            text-align: left;
+            margin: 20px 0;
+        }
+        #player-setup h2 {
+            margin-top: 0;
+            color: #006400;
+            text-align: center;
+        }
+        #player-setup label {
+            display: block;
+            margin-top: 15px;
+            font-weight: bold;
+        }
+        #player-setup input[type="number"], #player-setup input[type="text"] {
+            width: 100%;
+            padding: 8px;
+            margin-top: 5px;
+            box-sizing: border-box;
+            border: 1px solid #ccc;
+            border-radius: 4px;
+        }
+        #player-inputs div {
+            display: flex;
+            align-items: center;
+            margin-bottom: 10px;
+        }
+        #player-inputs input[type="text"] {
+            flex-grow: 1;
+            margin-right: 10px;
+        }
+        #player-inputs .player-color {
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+        }
+        #start-game-btn {
+            display: block;
+            width: 100%;
+            padding: 10px;
+            margin-top: 20px;
+            font-size: 1.1em;
+            background-color: #008000;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+        }
+
+        /* --- ゲームボード (PC/通常時) --- */
+        #game-board { display: none; } /* 初期状態は非表示 */
+        #message-board { display: none; } /* 初期状態は非表示 */
+
+        .board {
+            display: grid;
+            
+            /* PC: 8列グリッド */
+            grid-template-columns: repeat(8, 1fr);
+            grid-template-rows: repeat(4, auto); 
+            gap: 5px;
+            border: 3px solid #004d00;
+            padding: 10px;
+            background-color: #e6ffe6;
+            position: relative;
+            max-width: 800px; 
+            width: 100%;
+        }
+
+        /* PC/通常時のグリッド配置 (4行8列) */
+        /* 1行目 (左から右) */
+        .cell:nth-child(1) { grid-area: 1 / 1 / 2 / 2; }
+        .cell:nth-child(2) { grid-area: 1 / 2 / 2 / 3; }
+        .cell:nth-child(3) { grid-area: 1 / 3 / 2 / 4; }
+        .cell:nth-child(4) { grid-area: 1 / 4 / 2 / 5; }
+        .cell:nth-child(5) { grid-area: 1 / 5 / 2 / 6; }
+        .cell:nth-child(6) { grid-area: 1 / 6 / 2 / 7; }
+        .cell:nth-child(7) { grid-area: 1 / 7 / 2 / 8; }
+        .cell:nth-child(8) { grid-area: 1 / 8 / 2 / 9; }
+        
+        /* 2行目 (右から左) */
+        .cell:nth-child(9) { grid-area: 2 / 8 / 3 / 9; }
+        .cell:nth-child(10) { grid-area: 2 / 7 / 3 / 8; }
+        .cell:nth-child(11) { grid-area: 2 / 6 / 3 / 7; }
+        .cell:nth-child(12) { grid-area: 2 / 5 / 3 / 6; }
+        .cell:nth-child(13) { grid-area: 2 / 4 / 3 / 5; }
+        .cell:nth-child(14) { grid-area: 2 / 3 / 3 / 4; }
+        .cell:nth-child(15) { grid-area: 2 / 2 / 3 / 3; }
+        .cell:nth-child(16) { grid-area: 2 / 1 / 3 / 2; }
+
+        /* 3行目 (左から右) */
+        .cell:nth-child(17) { grid-area: 3 / 1 / 4 / 2; }
+        .cell:nth-child(18) { grid-area: 3 / 2 / 4 / 3; }
+        .cell:nth-child(19) { grid-area: 3 / 3 / 4 / 4; }
+        .cell:nth-child(20) { grid-area: 3 / 4 / 4 / 5; }
+        .cell:nth-child(21) { grid-area: 3 / 5 / 4 / 6; }
+        .cell:nth-child(22) { grid-area: 3 / 6 / 4 / 7; }
+        .cell:nth-child(23) { grid-area: 3 / 7 / 4 / 8; }
+        .cell:nth-child(24) { grid-area: 3 / 8 / 4 / 9; }
+
+        /* 4行目 (ゴール) */
+        .cell:nth-child(25) { grid-area: 4 / 8 / 5 / 9; } 
+
+
+        .cell {
+            width: 100%;
+            aspect-ratio: 1 / 1;
+            border: 1px solid #90ee90;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            font-weight: bold;
+            font-size: 0.8em;
+            background-color: #c8e6c9;
+            box-shadow: inset 0 0 5px rgba(0,0,0,0.1);
+            text-align: center;
+            padding: 5px;
+            box-sizing: border-box;
+            position: relative;
+            cursor: pointer;
+        }
+
+        .cell-label {
+            position: absolute;
+            top: 5px;
+            left: 5px;
+            font-size: 0.7em;
+            color: #555;
+        }
+
+        .start { background-color: #aaffaa; }
+        .quiz { background-color: #add8e6; }
+        .action { background-color: #fffacd; }
+        .event { background-color: #ffc0cb; }
+        .card { background-color: #ffd700; }
+        .goal { background-color: #ff6347; }
+
+        .player-token {
+            width: 20px; 
+            height: 20px;
+            border: 2px solid white;
+            border-radius: 50%;
+            position: absolute;
+            transition: all 0.2s linear;
+            z-index: 10;
+        }
+
+        .controls {
+            margin-top: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 15px;
+            width: 100%;
+        }
+
+        .dice-area {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 20px;
+        }
+
+        #roll-dice {
+            padding: 12px 25px;
+            font-size: 1.2em;
+            cursor: pointer;
+            background-color: #008000;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            transition: background-color 0.3s;
+        }
+
+        #roll-dice:disabled {
+            background-color: #cccccc;
+            cursor: not-allowed;
+        }
+
+        #dice {
+            width: 60px;
+            height: 60px;
+            border: 2px solid #333;
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            grid-template-rows: repeat(3, 1fr);
+            gap: 2px;
+            padding: 5px;
+            background-color: white;
+            border-radius: 8px;
+            box-sizing: border-box;
+        }
+
+        #dice.rolling { animation: shake 0.5s infinite; }
+        @keyframes shake {
+            0% { transform: rotate(0deg); } 25% { transform: rotate(5deg); }
+            50% { transform: rotate(0deg); } 75% { transform: rotate(-5deg); }
+            100% { transform: rotate(0deg); }
+        }
+
+        .dice-dot {
+            width: 100%;
+            height: 100%;
+            background-color: #333;
+            border-radius: 50%;
+            justify-self: center;
+            align-self: center;
+        }
+
+        #message-board {
+            margin-top: 20px;
+            background-color: #333;
+            color: white;
+            padding: 15px;
+            border-radius: 8px;
+            width: 80%;
+            min-height: 50px;
+            text-align: left;
+            overflow-wrap: break-word;
+        }
+
+        #message-board p {
+            margin: 0;
+            line-height: 1.5;
+        }
+
+        #turn-indicator {
+            font-size: 1.2em;
+            font-weight: bold;
+            margin-bottom: 10px;
+            color: #006400; /* 緑に変更 */ 
+            text-align: center;
+        }
+
+        #inventory-board {
+            background-color: #fff;
+            border: 2px solid #333;
+            padding: 10px;
+            border-radius: 5px;
+            width: 80%;
+            margin-top: 10px;
+            text-align: center;
+        }
+
+        #inventory-board h3 {
+            margin: 0 0 10px 0;
+            color: #006400;
+            font-size: 1.1em;
+        }
+
+        #card-list {
+            display: flex;
+            justify-content: center;
+            flex-wrap: wrap;
+            gap: 10px;
+            min-height: 20px;
+        }
+
+        .card-item {
+            background-color: #ffd700;
+            color: #333;
+            border: 2px solid #ccaa00;
+            padding: 5px 10px;
+            border-radius: 5px;
+            font-size: 0.9em;
+            font-weight: bold;
+            cursor: pointer;
+            transition: background-color 0.2s;
+        }
+
+        .card-item:hover:not(:disabled) {
+            background-color: #ffeb3b;
+        }
+
+        .card-item:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+
+        /* --- レスポンシブデザイン (スマホ最適化) --- */
+        @media (max-width: 768px) {
+            body { padding: 10px; }
+            .game-container { width: 95%; }
+            
+            /* スマホではグリッドを4列にする (ボードを縦長に配置) */
+            .board { 
+                grid-template-columns: repeat(4, 1fr); 
+                grid-template-rows: repeat(8, auto); /* 8行に増やす */
+                max-width: 100%; /* 最大幅を画面いっぱいに */
+            }
+            
+            /* 1行目 (左から右): 1-4 */
+            .cell:nth-child(1) { grid-area: 1 / 1 / 2 / 2; }
+            .cell:nth-child(2) { grid-area: 1 / 2 / 2 / 3; }
+            .cell:nth-child(3) { grid-area: 1 / 3 / 2 / 4; }
+            .cell:nth-child(4) { grid-area: 1 / 4 / 2 / 5; }
+
+            /* 2行目 (右から左): 5-8 */
+            .cell:nth-child(5) { grid-area: 2 / 4 / 3 / 5; }
+            .cell:nth-child(6) { grid-area: 2 / 3 / 3 / 4; }
+            .cell:nth-child(7) { grid-area: 2 / 2 / 3 / 3; }
+            .cell:nth-child(8) { grid-area: 2 / 1 / 3 / 2; }
+            
+            /* 3行目 (左から右): 9-12 */
+            .cell:nth-child(9) { grid-area: 3 / 1 / 4 / 2; }
+            .cell:nth-child(10) { grid-area: 3 / 2 / 4 / 3; }
+            .cell:nth-child(11) { grid-area: 3 / 3 / 4 / 4; }
+            .cell:nth-child(12) { grid-area: 3 / 4 / 4 / 5; }
+            
+            /* 4行目 (右から左): 13-16 */
+            .cell:nth-child(13) { grid-area: 4 / 4 / 5 / 5; }
+            .cell:nth-child(14) { grid-area: 4 / 3 / 5 / 4; }
+            .cell:nth-child(15) { grid-area: 4 / 2 / 5 / 3; }
+            .cell:nth-child(16) { grid-area: 4 / 1 / 5 / 2; }
+            
+            /* 5行目 (左から右): 17-20 */
+            .cell:nth-child(17) { grid-area: 5 / 1 / 6 / 2; }
+            .cell:nth-child(18) { grid-area: 5 / 2 / 6 / 3; }
+            .cell:nth-child(19) { grid-area: 5 / 3 / 6 / 4; }
+            .cell:nth-child(20) { grid-area: 5 / 4 / 6 / 5; }
+            
+            /* 6行目 (右から左): 21-24 */
+            .cell:nth-child(21) { grid-area: 6 / 4 / 7 / 5; }
+            .cell:nth-child(22) { grid-area: 6 / 3 / 7 / 4; }
+            .cell:nth-child(23) { grid-area: 6 / 2 / 7 / 3; }
+            .cell:nth-child(24) { grid-area: 6 / 1 / 7 / 2; }
+
+            /* 7行目は空き */
+            
+            /* 8行目 (ゴール): 25 */
+            /* 25マス目を右端ではなく、最下段の右端に配置（8行目の4列目） */
+            .cell:nth-child(25) { grid-area: 8 / 4 / 9 / 5; } 
+
+            .cell { 
+                font-size: 0.7em; 
+                padding: 3px; 
+            }
+            
+            .cell-label { 
+                font-size: 0.6em; 
+                top: 2px;
+                left: 2px;
+            }
+            
+            .player-token {
+                width: 15px; 
+                height: 15px;
+            }
+
+            .controls { gap: 10px; }
+            .dice-area { flex-direction: column; gap: 15px; }
+            #inventory-board, #message-board { width: 95%; }
+            #roll-dice { width: 100%; padding: 10px; font-size: 1em; }
+        }
+
+    </style>
+</head>
+<body>
+    
+    <h1 class="game-title">AED救助すごろく (複数対戦版)</h1>
+
+    <div id="player-setup">
+        <h2>プレイヤー設定</h2>
+        <label for="num-players">プレイヤー数 (1〜4):</label>
+        <input type="number" id="num-players" value="1" min="1" max="4"> 
+        
+        <div id="player-inputs">
+            </div>
+        
+        <button id="start-game-btn">ゲーム開始</button>
+    </div>
+
+    <div id="game-board" class="game-container">
+        <div id="turn-indicator"></div>
+        <div class="board" id="sugoroku-board">
+            <div class="cell start" data-info="あなたのAED救命士としての冒険が始まります。">スタート<div class="cell-label">1</div></div>
+            <div class="cell action" data-info="倒れている人を見つけました！まず声をかけて反応を確認しましょう。">倒れている人を発見！<div class="cell-label">2</div></div>
+            <div class="cell quiz" data-info="周囲の安全確認は、救命処置を始める上で最も重要です。自分や周りの人が危険にさらされないようにしましょう。">クイズ！<br>周囲の安全確認は？<div class="cell-label">3</div></div>
+            <div class="cell card" data-info="アイテムカードを引いて、今後の救命活動に役立てよう！">カードチャンス！<div class="cell-label">4</div></div>
+            <div class="cell event" data-info="周りに助けを求めたら、だれもいなかった！この場でできる最善を尽くそう。">イベント！<br>誰もいない…<div class="cell-label">5</div></div>
+            <div class="cell action" data-info="協力者を見つけたら、「あなたが119番通報を！」「あなたがAEDを持ってきてください！」と具体的に指示しましょう。">119番通報とAEDを依頼！<div class="cell-label">6</div></div>
+            <div class="cell action" data-info="胸や腹の動きを見て呼吸があるか確認します。10秒以上かけてしっかり見ましょう。">呼吸の確認！<div class="cell-label">7</div></div>
+            <div class="cell action" data-info="呼吸がない場合は、心肺蘇生（胸骨圧迫）を開始します。強く、速く、絶え間なく押しましょう。">胸骨圧迫を開始！<div class="cell-label">8</div></div>
+            <div class="cell quiz" data-info="AEDが到着したら、迷わず電源を入れましょう。その後の操作はAEDが音声でガイドしてくれます。">クイズ！<br>AEDが到着！すべきことは？<div class="cell-label">9</div></div>
+            <div class="cell card" data-info="アイテムカードを引いて、今後の救命活動に役立てよう！">カードチャンス！<div class="cell-label">10</div></div>
+            <div class="cell event" data-info="緊張してしまい、手元が狂ってしまいました。">イベント！<br>焦ってしまった<div class="cell-label">11</div></div>
+            <div class="cell action" data-info="AEDの音声ガイドに従い、「離れてください！」と周りに大きな声で伝えます。">「体に触れないでください」<div class="cell-label">12</div></div>
+            <div class="cell quiz" data-info="AEDが「電気ショックが必要です」と音声ガイドしたら、周りに大きな声で「離れて！」と伝え、誰も触れていないことを確認してからショックボタンを押します。">クイズ！<br>電気ショックが必要な時は？<div class="cell-label">13</div></div>
+            <div class="cell action" data-info="ショックボタンを押す際は、誰も患者に触れていないことを確認してから押しましょう。">電気ショックボタンを押す！<div class="cell-label">14</div></div>
+            <div class="cell quiz" data-info="電気ショック後、すぐに胸骨圧迫を再開することが、救命率を上げるために最も重要です。">クイズ！<br>ショック後すぐにすることは？<div class="cell-label">15</div></div>
+            <div class="cell card" data-info="アイテムカードを引いて、今後の救命活動に役立てよう！">カードチャンス！<div class="cell-label">16</div></div>
+            <div class="cell event" data-info="救急隊が到着しました。これまでの状況を正確に伝えましょう。">救急隊到着！<div class="cell-label">17</div></div>
+            <div class="cell action" data-info="救急隊が処置を引き継いでくれるまで、協力して救命活動を続けましょう。">救急隊に引き継ぐ！<div class="cell-label">18</div></div>
+            <div class="cell quiz" data-info="心肺蘇生は、救急隊が到着する、または傷病者の意識・呼吸が回復するまで、中断せずに続けることが重要です。">クイズ！<br>中断して良いタイミングで間違っているのは？<div class="cell-label">19</div></div>
+            <div class="cell action" data-info="119番通報で伝えた内容や、これまでの処置を簡潔に正確に伝えます。">状況を正確に伝えよう<div class="cell-label">20</div></div>
+            <div class="cell event" data-info="急いでAEDを運んだら、落としてしまった！">イベント！<br>AEDを落とした<div class="cell-label">21</div></div>
+            <div class="cell card" data-info="アイテムカードを引いて、今後の救命活動に役立てよう！">カードチャンス！<div class="cell-label">22</div></div>
+            <div class="cell quiz" data-info="AEDのAはAutomated（自動化された）の略です。AEDは心臓の電気的な異常を自動的に解析します。">クイズ！<br>AEDのAは何の略？<div class="cell-label">23</div></div>
+            <div class="cell action" data-info="救急隊が来るまで決して諦めず、最善を尽くしましょう。">助けを待つ<div class="cell-label">24</div></div>
+            <div class="cell goal" data-info="おめでとうございます！あなたは勇気あるバイスタンダー（救急現場に居合わせた人）として、人命救助に貢献しました！この経験を活かし、ぜひ救命講習なども受講して知識を深めてください！">ゴール！<div class="cell-label">25</div></div>
+            
+        </div>
+
+        <div id="inventory-board">
+            <h3>所持アイテムカード:</h3>
+            <div id="card-list">
+            </div>
+        </div>
+
+        <div class="controls">
+            <div class="dice-area">
+                <button id="roll-dice">サイコロを振る</button>
+                <div id="dice"></div>
+            </div>
+        </div>
+    </div>
+    <div id="message-board">
+        <p>プレイヤー数を設定して「ゲーム開始」ボタンを押してください。</p>
+    </div>
+
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const setupDiv = document.getElementById('player-setup');
+            const gameBoardDiv = document.getElementById('game-board');
+            const numPlayersInput = document.getElementById('num-players');
+            const playerInputsDiv = document.getElementById('player-inputs');
+            const startGameBtn = document.getElementById('start-game-btn');
+            
+            const rollDiceBtn = document.getElementById('roll-dice');
+            const diceDiv = document.getElementById('dice');
+            const cells = document.querySelectorAll('.cell');
+            const messageBoard = document.getElementById('message-board');
+            const cardListDiv = document.getElementById('card-list');
+            const turnIndicator = document.getElementById('turn-indicator');
+            const sugorokuBoard = document.getElementById('sugoroku-board');
+            
+            let players = [];
+            let currentPlayerIndex = 0;
+            const totalCells = cells.length;
+            let playersFinished = 0;    
+
+            let extraRolls = 0; // 追加でサイコロを振れる回数
+
+            // --- プレイヤーカラーと名前の定義 ---
+            const playerColors = [
+                { code: '#ff4500', name: '赤' }, 
+                { code: '#0000ff', name: '青' }, 
+                { code: '#008000', name: '緑' }, 
+                { code: '#ff00ff', name: 'マゼンタ' }
+            ];
+            
+            let cellPositions = [];
+
+            // --- プレイヤー位置の計算と更新 ---
+            function calculateCellPositions() {
+                cellPositions = Array.from(cells).map(cell => {
+                    // 各セル内のトークンの相対位置 (最大4人)
+                    const tokenAdjustments = [
+                        { top: 5, left: 5 },  
+                        { top: 25, left: 5 }, 
+                        { top: 5, left: 25 }, 
+                        { top: 25, left: 25 } 
+                    ];
+                    // スマホではトークンを中央に集めて表示エリアを小さくする
+                    if (window.innerWidth <= 768) {
+                         // トークンのサイズが15pxに小さくなっていることを考慮
+                        return [
+                            { top: 5, left: 5 },
+                            { top: 20, left: 5 },
+                            { top: 5, left: 20 },
+                            { top: 20, left: 20 }
+                        ];
+                    }
+
+                    return tokenAdjustments.map(adj => adj);
+                }).map((adjustments, cellIndex) => {
+                    const cell = cells[cellIndex];
+                    const rect = cell.getBoundingClientRect();    
+                    const boardRect = sugorokuBoard.getBoundingClientRect();
+
+                    return adjustments.map(adj => ({
+                        // ボードの左上を基準にしたセル内のトークンの絶対位置
+                        top: (rect.top - boardRect.top) + adj.top,
+                        left: (rect.left - boardRect.left) + adj.left,
+                    }));
+                });
+            }
+            
+            function updatePlayerPosition(playerIndex) {
+                const playerToken = document.querySelector(`.player-token[data-player="${playerIndex}"]`);
+                if (!playerToken || cellPositions.length === 0) return;    
+
+                const cellIndex = players[playerIndex].position;
+                const position = cellPositions[cellIndex] && cellPositions[cellIndex][playerIndex];
+                
+                if (position) {
+                    playerToken.style.top = `${position.top}px`;
+                    playerToken.style.left = `${position.left}px`;
+                }
+            }
+            
+            // --- プレイヤー設定ロジック ---
+            function createPlayerInputs(num) {
+                playerInputsDiv.innerHTML = '';
+                for (let i = 0; i < num; i++) {
+                    const div = document.createElement('div');
+                    div.innerHTML = `
+                        <input type="text" id="player-name-${i}" value="プレイヤー ${i + 1}" required>
+                        <div class="player-color" style="background-color: ${playerColors[i].code};"></div>
+                    `;
+                    playerInputsDiv.appendChild(div);
+                }
+            }
+
+            numPlayersInput.addEventListener('input', (e) => {
+                let num = parseInt(e.target.value);
+                num = Math.max(1, Math.min(4, num));
+                e.target.value = num;
+                createPlayerInputs(num);
+            });
+            createPlayerInputs(parseInt(numPlayersInput.value));    
+
+            startGameBtn.addEventListener('click', () => {
+                const num = parseInt(numPlayersInput.value);
+                if (num < 1 || num > 4) return;
+                
+                players = [];
+                for (let i = 0; i < num; i++) {
+                    const nameInput = document.getElementById(`player-name-${i}`);
+                    players.push({
+                        id: i,
+                        name: nameInput.value || `プレイヤー ${i + 1}`,
+                        color: playerColors[i].code,
+                        colorName: playerColors[i].name,    
+                        position: 0,
+                        inventory: [],
+                        isFinished: false,
+                        isSkipping: false, // 一回休み状態
+                        cardEffect: null,    
+                    });
+                }
+
+                setupDiv.style.display = 'none';
+                gameBoardDiv.style.display = 'block';
+                messageBoard.style.display = 'block';
+                
+                calculateCellPositions();    
+
+                players.forEach((p, index) => {
+                    const token = document.createElement('div');
+                    token.classList.add('player-token');
+                    token.dataset.player = index;
+                    token.style.backgroundColor = p.color;
+                    sugorokuBoard.appendChild(token);
+                });
+
+                // 位置調整のため少し遅延させる
+                setTimeout(() => {
+                    players.forEach((p, index) => {
+                        updatePlayerPosition(index);
+                    });
+
+                    updateTurnDisplay();
+                    updateInventoryDisplay();
+                    updateMessage(`ゲーム開始！ ${players[currentPlayerIndex].name}さん（${players[currentPlayerIndex].colorName}）のターンです。サイコロを振ってください。`, () => {
+                        rollDiceBtn.disabled = false;
+                        toggleItemButtons(true);
+                    });
+                }, 50);    
+            });
+
+            // --- ターンの管理 ---
+            function nextTurn(nextPlayerId = -1) {
+                if (playersFinished === players.length) {
+                    setTimeout(() => {
+                        if (confirm('全員ゴールしました！ゲームを終了し、もう一度遊びますか？')) {
+                            location.reload();
+                        }
+                    }, 2000);
+                    return;
+                }
+
+                if (extraRolls > 0) {
+                    extraRolls--;
+                    updateTurnDisplay();
+                    updateMessage(`${players[currentPlayerIndex].name}さんは**もう一回サイコロを振れます**！残り${extraRolls}回。`, () => {
+                        rollDiceBtn.disabled = false;
+                        toggleItemButtons(true);
+                    });
+                    return;
+                }
+                
+                let nextIndex = nextPlayerId !== -1 ? players.findIndex(p => p.id === nextPlayerId) : currentPlayerIndex;
+
+                do {
+                    nextIndex = (nextIndex + 1) % players.length;
+                } while (players[nextIndex].isFinished && nextIndex !== currentPlayerIndex);    
+                
+                currentPlayerIndex = nextIndex;
+                const currentPlayer = players[currentPlayerIndex];
+
+                if (currentPlayer.isFinished) {
+                    nextTurn();
+                    return;
+                }
+                
+                currentPlayer.cardEffect = null;
+                
+                if (currentPlayer.isSkipping) {
+                    currentPlayer.isSkipping = false;
+                    updateTurnDisplay();
+                    updateMessage(`${currentPlayer.name}さん（${currentPlayer.colorName}）は**一回休み**です。次のプレイヤーに交代します。`, nextTurn);
+                    return;
+                }
+                
+                updateTurnDisplay();
+                updateInventoryDisplay();
+                updateMessage(`ターン交代！ ${currentPlayer.name}さん（${currentPlayer.colorName}）のターンです。サイコロを振ってください。`, () => {
+                    rollDiceBtn.disabled = false;
+                    toggleItemButtons(true); // 修正：ここでターン開始時カードを有効化する
+                });
+            }
+
+            function updateTurnDisplay() {
+                const currentPlayer = players[currentPlayerIndex];
+                let status = '';
+                if (currentPlayer.isSkipping) status = '(一回休み)';
+                if (extraRolls > 0) status = `(残り${extraRolls}回サイコロ)`;
+
+                turnIndicator.innerHTML = `現在のターン: <span style="color: ${currentPlayer.color};">${currentPlayer.name}（${currentPlayer.colorName}）</span> ${status}`;
+            }
+
+            // --- アイテムカード定義 ---
+            const itemCards = [
+                { name: "知識カード", type: 'quiz_skip', effect: () => 'skip_quiz', description: "次のクイズマスは自動的に正解扱いになる。（クイズスキップ）" },
+                { name: "もう一回カード", type: 'extra_turn', effect: () => 'extra_turn', description: "自分のターンを終えた後、もう一度サイコロを振れる。（追加ターン）" },
+                { name: "観察力カード", type: 'quiz_hint', effect: () => 'quiz_hint', description: "次のクイズに挑戦する前に、正解の解説文を読める。（ヒント表示）" },
+                { name: "ロールチェンジ", type: 'turn_control', effect: () => 'change_turn', description: "自分のターンを終える前に、次のターンを任意のプレイヤーに譲る。" },
+                { name: "一回休みカード", type: 'skip_target', effect: () => 'skip_target', description: "自分以外のランダムなプレイヤーを次のターン一回休み状態にする。" },
+            ];
+
+            function updateInventoryDisplay() {
+                const currentPlayer = players[currentPlayerIndex];
+                cardListDiv.innerHTML = '';
+                if (currentPlayer.inventory.length === 0) {
+                    cardListDiv.innerHTML = 'なし';
+                    return;
+                }
+
+                currentPlayer.inventory.forEach((cardName, index) => {
+                    const cardButton = document.createElement('button');
+                    const cardData = itemCards.find(c => c.name === cardName);
+                    
+                    cardButton.classList.add('card-item');
+                    cardButton.textContent = cardName;
+                    cardButton.title = cardData.description;
+                    cardButton.dataset.index = index;
+                    cardButton.dataset.cardType = cardData.type;
+                    
+                    cardButton.addEventListener('click', () => {
+                        const isTurnEndCard = cardData.type === 'turn_control' || cardData.type === 'skip_target';
+                        
+                        if (isTurnEndCard) {
+                            // ターン終了後のカードは、rollDiceBtn.disabledが**true**のときに使える
+                            if (!rollDiceBtn.disabled) return;
+                        } else {
+                            // ターン開始時のカードは、rollDiceBtn.disabledが**false**のときに使える
+                            if (rollDiceBtn.disabled) return;
+                        }
+
+                        if (confirm(`${cardName}を使用しますか？\n(${cardData.description})`)) {
+                            handleCardUse(index, cardData);
+                        }
+                    });
+
+                    cardListDiv.appendChild(cardButton);
+                });
+
+                // カードボタンの有効/無効を更新
+                if (!rollDiceBtn.disabled) {
+                    // ターン開始時 (サイコロを振る前): 知識、観察力、もう一回カードを有効化
+                    toggleItemButtons(true);
+                } else {
+                    // ターン終了時 (マス処理後): ロールチェンジ、一回休みカードを有効化
+                    toggleItemButtons(false);
+                }
+            }
+
+            // カードボタンの有効/無効を切り替える関数
+            function toggleItemButtons(canUseTurnStartCard) {
+                Array.from(cardListDiv.children).forEach(btn => {
+                    const type = btn.dataset.cardType;
+                    const isTurnEndCard = type === 'turn_control' || type === 'skip_target';
+                    
+                    if (canUseTurnStartCard) {
+                        // ターン開始時: サイコロを振るカードを有効化 (ロールチェンジなどは無効)
+                        btn.disabled = isTurnEndCard;
+                    } else {
+                        // ターン終了時: ロールチェンジ、一回休みカードを有効化
+                        const currentPlayer = players[currentPlayerIndex];
+                        const otherPlayersExist = players.filter(p => p.id !== currentPlayer.id && !p.isFinished).length > 0;
+                        
+                        if (isTurnEndCard) {
+                            btn.disabled = !(players.length > 1 && otherPlayersExist);
+                        } else {
+                            // 知識、観察力カードは無効化
+                            btn.disabled = true;
+                        }
+                    }
+                });
+            }
+
+            function handleCardUse(index, cardData) {
+                const currentPlayer = players[currentPlayerIndex];
+                
+                currentPlayer.inventory.splice(index, 1);
+                updateInventoryDisplay(); // 使用したカードを削除してボタンを更新
+
+                if (cardData.type === 'quiz_skip') {
+                    currentPlayer.cardEffect = { type: 'quiz_skip' };    
+                    updateMessage(`「${cardData.name}」を使用！次のクイズマスは自動的に正解扱いになります。`, () => {
+                        // カード使用後、サイコロボタンは有効のまま、他のターン開始カードは無効化
+                        toggleItemButtons(false); // 他のカードを使えなくする
+                    });
+                } else if (cardData.type === 'quiz_hint') {
+                    currentPlayer.cardEffect = { type: 'quiz_hint' };
+                    updateMessage(`「${cardData.name}」を使用！次のクイズのヒント（解説）が自動表示されます。`, () => {
+                        // カード使用後、サイコロボタンは有効のまま、他のターン開始カードは無効化
+                        toggleItemButtons(false); // 他のカードを使えなくする
+                    });
+                } else if (cardData.type === 'extra_turn') {
+                    extraRolls += 1;
+                    updateMessage(`「${cardData.name}」を使用！今回のターンが終わった後、もう一度サイコロを振れます。`, () => {
+                        // サイコロを振る前なので、サイコロボタンは有効のまま
+                        toggleItemButtons(true);
+                    });
+                } else if (cardData.type === 'turn_control') {
+                    const otherPlayers = players.filter(p => p.id !== currentPlayer.id && !p.isFinished);
+                    if (players.length <= 1 || otherPlayers.length === 0) {
+                        updateMessage(`他のプレイヤーがいないため、効果はありませんでした。`, nextTurn);
+                        return;
+                    }
+                    const playerNames = otherPlayers.map(p => `[${p.id}] ${p.name}（${p.colorName}）`).join('\n');
+                    const targetId = prompt(`誰に次のターンを譲りますか？\n（IDを入力してください）\n${playerNames}`);
+                    
+                    const targetPlayer = otherPlayers.find(p => p.id === parseInt(targetId));
+                    
+                    if (targetPlayer) {
+                        updateMessage(`「${cardData.name}」を使用！次のターンは${targetPlayer.name}さんになります。`, () => {
+                            nextTurn(targetPlayer.id);
+                        });
+                    } else {
+                        updateMessage(`プレイヤーIDが無効です。ターンはそのまま次の人に移ります。`, nextTurn);
+                    }
+                } else if (cardData.type === 'skip_target') {
+                    const otherPlayers = players.filter(p => p.id !== currentPlayer.id && !p.isFinished);
+                    if (players.length <= 1 || otherPlayers.length === 0) {
+                        updateMessage(`他のプレイヤーがいないため、効果はありませんでした。`, nextTurn);
+                        return;
+                    }
+                    
+                    // ランダムで一人を選ぶ
+                    const randomIndex = Math.floor(Math.random() * otherPlayers.length);
+                    const targetPlayer = otherPlayers[randomIndex];
+                    
+                    if (targetPlayer) {
+                        targetPlayer.isSkipping = true;
+                        updateMessage(`「${cardData.name}」を使用！ランダムで選ばれた${targetPlayer.name}さんの次のターンは**一回休み**になります。`, nextTurn);
+                    } else {
+                        updateMessage(`次のプレイヤーに譲ります。`, nextTurn); // 念のため
+                    }
+                }
+            }
+
+            function giveRandomCard() {
+                const currentPlayer = players[currentPlayerIndex];
+                
+                const hasKnowledgeCard = currentPlayer.inventory.includes('知識カード');
+                const availableCards = itemCards.filter(c => c.name !== '知識カード' || !hasKnowledgeCard);    
+                
+                if (availableCards.length === 0) return "全てのカードを所持しているため、カードは増えませんでした。";
+
+                const newCard = availableCards[Math.floor(Math.random() * availableCards.length)];
+                currentPlayer.inventory.push(newCard.name);
+                updateInventoryDisplay();
+                return `「${newCard.name}」を獲得しました！ (${newCard.description})`;
+            }
+
+            // --- メッセージ・サイコロ表示関数 ---
+            function updateMessage(message, callback) {
+                let currentText = '';
+                let i = 0;
+                messageBoard.innerHTML = '<p></p>';
+                const p = messageBoard.querySelector('p');
+                function type() {
+                    if (i < message.length) {
+                        currentText += message.charAt(i);
+                        p.innerHTML = currentText;
+                        i++;
+                        setTimeout(type, 20);
+                    } else {
+                        if (callback) {
+                            setTimeout(callback, 1000);    
+                        }
+                    }
+                }
+                type();
+            }
+
+            function renderDice(number) {
+                const dotPositions = {
+                    1: [4], 2: [0, 8], 3: [0, 4, 8], 4: [0, 2, 6, 8], 5: [0, 2, 4, 6, 8], 6: [0, 2, 3, 5, 6, 8]
+                };
+                diceDiv.innerHTML = '';
+                if (number === 0) return;
+                const positions = dotPositions[number];
+                for (let i = 0; i < 9; i++) {
+                    const dotWrapper = document.createElement('div');
+                    if (positions.includes(i)) {
+                        const dot = document.createElement('div');
+                        dot.classList.add('dice-dot');
+                        dotWrapper.appendChild(dot);
+                    }
+                    diceDiv.appendChild(dotWrapper);
+                }
+            }
+            renderDice(0);    
+            
+            // --- クイズ定義 ---
+            const quizzes = {
+                2: {    
+                    question: '【クイズ3】倒れている人を発見しました。最初にすべき行動の順番は？\n（A:胸骨圧迫 B:周囲の安全確認 C:119番通報とAED手配）',    
+                    answer: 'b c a',    
+                    isOrderQuiz: true,
+                    correct_text: '正解！最初は「**B:周囲の安全確認**」です。次に「**C:119番通報とAED手配**」、最後に「**A:胸骨圧迫**」です。',    
+                    prompt_text: '3つの行動（A:胸骨圧迫, B:周囲の安全確認, C:119番通報）を正しい順番でスペース区切りで入力してください。（例: B C A）'
+                },
+                8: { question: '【クイズ9】AEDが到着したら、まず何をすべき？\n（A:胸骨圧迫を続ける B:AEDの電源を入れる C:パッドを剥がす）', answer: 'b', isOrderQuiz: false, correct_text: 'AEDが到着したら、迷わず電源を入れましょう。その後の操作はAEDが音声でガイドしてくれます。' },
+                12: { question: '【クイズ13】AEDが「電気ショックが必要です」と音声ガイドしたら、何をすべき？\n（A:胸骨圧迫を続ける B:周りに「離れてください」と声をかけ、ショックボタンを押す C:AEDの電源を切る）', answer: 'b', isOrderQuiz: false, correct_text: '周りに「離れてください！」と大きな声で伝え、誰も触れていないことを確認してからショックボタンを押します。' },
+                14: { 
+                    question: '【クイズ15】電気ショックの直後、何をすべきですか？\n（A:様子を見て心拍の回復を待つ B:すぐに胸骨圧迫を再開する C:AEDの音声ガイドが終わるまで待つ）',    
+                    answer: 'b',    
+                    isOrderQuiz: false,    
+                    correct_text: '正解は「**B:すぐに胸骨圧迫を再開する**」です。ショック後、間をおかずに蘇生を再開することが、救命率を上げるために最も重要です。'    
+                },
+                18: { 
+                    question: '【クイズ19】心肺蘇生を中断して良いタイミングで**間違っている**のは？\n（A:傷病者に明らかな拒否反応が見られたとき B:救急隊が到着し、処置を引き継いでくれるとき C:そろそろ大丈夫だと判断したとき）',    
+                    answer: 'c', // 間違っている選択肢 'C' を正解とする
+                    isOrderQuiz: false,    
+                    correct_text: '正解は「**C: そろそろ大丈夫だと判断したとき**」です。AとBは中断して良い正しいタイミングですが、Cは個人の主観であり中断してはいけません。このクイズは**間違った選択肢**を選ぶ問題でした。'    
+                },
+                22: { question: '【クイズ23】AEDの「A」は何の略？\n（A:Automatic B:Assistant C:Active）', answer: 'a', isOrderQuiz: false, correct_text: 'AEDのAはAutomatic（自動化された）の略です。AEDは心臓の電気的な異常を自動的に解析し、ショックが必要か判断します。' }
+            };
+
+            // --- メインゲームロジック ---
+            function handleLandOnCell(position) {
+                const currentPlayer = players[currentPlayerIndex];
+                const cell = cells[position];
+                const cellType = cell.classList.contains('quiz') ? 'quiz' : cell.classList.contains('event') ? 'event' : cell.classList.contains('card') ? 'card' : 'action';
+                const cellInfo = cell.dataset.info;
+                const cellName = cell.firstChild.textContent.trim();
+                
+                rollDiceBtn.disabled = true;
+                // マスに止まった後なので、一旦全てのカードを無効にする（ターン終了カードは後で有効化）
+                toggleItemButtons(false); 
+
+                let followUpAction = nextTurn;
+
+                if (cell.classList.contains('goal')) {
+                    updateMessage(`「${cellName}」<br><b>最終確認：</b>${cellInfo}`, () => {
+                        // ゴール処理は movePlayerOneStep で完了
+                    });
+                    return;
+                }
+
+                if (cellType === 'event') {
+                    // イベントマスに止まったら常に一回休み
+                    currentPlayer.isSkipping = true;
+                    let eventMessage = `「${cellName}」<br><b>解説：</b>${cellInfo}`;
+                    eventMessage += `<br>🚨**イベント発生！** あなたの次のターンは**一回休み**になります！`;
+
+                    updateMessage(eventMessage, () => {
+                        // イベント処理後、ターン終了後カードを使えるようにする
+                        updateInventoryDisplay(); 
+                        followUpAction();
+                    });
+                    return;
+                }
+
+                if (cellType === 'quiz' && quizzes[position]) {
+                    const quiz = quizzes[position];
+                    
+                    let hintMessage = '';
+                    if (currentPlayer.cardEffect && currentPlayer.cardEffect.type === 'quiz_hint') {
+                        hintMessage = `\n\n【観察力カード発動！】\nヒント：${quiz.correct_text}`;
+                        currentPlayer.cardEffect = null;    
+                    }
+
+                    if (currentPlayer.cardEffect && currentPlayer.cardEffect.type === 'quiz_skip') {
+                        currentPlayer.cardEffect = null;    
+                        updateInventoryDisplay();    
+                        updateMessage(`知識カードの効果で、クイズをスキップし、自動的に正解としました！🎉<br><b>解説：</b>${quiz.correct_text}`, () => {
+                            updateInventoryDisplay();
+                            followUpAction();
+                        });
+                        return;
+                    }
+                    
+                    const promptText = quiz.isOrderQuiz ? quiz.prompt_text + hintMessage : quiz.question.replace(/\n/g, '\n') + hintMessage;
+
+                    // クイズ処理を非同期的に行うためのラッパー
+                    setTimeout(() => {
+                        const userAnswer = prompt(promptText);
+                    
+                        let isCorrect = false;
+                        if (userAnswer) {
+                            const normalizedAnswer = userAnswer.trim().toLowerCase().replace(/\s+/g, ' ');
+                            isCorrect = normalizedAnswer === quiz.answer;
+                        }
+
+                        if (isCorrect) {
+                            const cardMsg = giveRandomCard();    
+                            updateMessage(`正解！🎉<br><b>解説：</b>${quiz.correct_text}<br>【カード獲得】${cardMsg}`, () => {
+                                updateInventoryDisplay();
+                                followUpAction();
+                            });
+                        } else {
+                            updateMessage(`不正解…残念！😢<br><b>解説：</b>${quiz.correct_text}`, () => {
+                                if (currentPlayer.position > 0) {
+                                    currentPlayer.position = Math.max(0, currentPlayer.position - 1);
+                                    updatePlayerPosition(currentPlayerIndex);
+                                    updateMessage(`不正解のため、<b>1マス戻ります！</b> 現在地は${currentPlayer.position + 1}マス目です。`, () => {
+                                        updateInventoryDisplay();
+                                        followUpAction();
+                                    });
+                                } else {
+                                    updateMessage(`スタート地点に留まります。`, () => {
+                                        updateInventoryDisplay();
+                                        followUpAction();
+                                    });
+                                }
+                            });
+                        }
+                    }, 100); // プロンプト表示のためのわずかな遅延
+                    return; // クイズが非同期的に処理されるため、ここでリターン
+                } else if (cellType === 'card') {
+                    const cardMsg = giveRandomCard();
+                    updateMessage(`「${cellName}」に止まった！<br><b>解説：</b>${cellInfo}<br>【カード獲得】${cardMsg}`, () => {
+                        updateInventoryDisplay();
+                        followUpAction();
+                    });
+                } else {
+                    updateMessage(`「${cellName}」<br><b>解説：</b>${cellInfo}`, () => {
+                        updateInventoryDisplay();
+                        followUpAction();
+                    });
+                }
+            }
+
+            function movePlayerOneStep(stepsLeft) {
+                const currentPlayer = players[currentPlayerIndex];
+                
+                if (stepsLeft === 0) {
+                    // マスに止まった後の処理
+                    handleLandOnCell(currentPlayer.position);
+                    return;
+                }
+                
+                let nextPosition = currentPlayer.position + 1;
+
+                if (nextPosition >= totalCells) {    
+                    nextPosition = totalCells - 1;    
+                    
+                    updateMessage(`サイコロの出た目が大きすぎましたが、ゴールにぴったり止まります。`, () => {
+                        currentPlayer.position = nextPosition;
+                        updatePlayerPosition(currentPlayerIndex);
+                        
+                        setTimeout(() => {
+                            updateMessage(`<b>ゴール！おめでとうございます！</b><br>${currentPlayer.name}さんは、勇気ある**バイスタンダー**として人命救助の行動を完遂しました！👏`, () => {
+                                currentPlayer.isFinished = true;
+                                playersFinished++;
+                                rollDiceBtn.disabled = true;
+                                toggleItemButtons(false);
+                                
+                                if (playersFinished < players.length) {
+                                    // ゴール後もロールチェンジ等を使えるよう、inventoryDisplayを更新し、次のターンへ
+                                    updateInventoryDisplay(); 
+                                    updateMessage(`${currentPlayer.name}さんが${playersFinished}位でゴールしました！次の${playersFinished + 1}位を目指してゲームを続けます。`, nextTurn);
+                                } else {
+                                    updateMessage(`全員ゴールしました！ゲーム終了です。`, nextTurn);
+                                }
+                            });
+                        }, 500);
+                    });
+                    return;    
+                }
+
+                currentPlayer.position = nextPosition;
+                updatePlayerPosition(currentPlayerIndex);
+
+                setTimeout(() => {
+                    movePlayerOneStep(stepsLeft - 1);    
+                }, 400);
+            }
+
+            rollDiceBtn.addEventListener('click', () => {
+                const currentPlayer = players[currentPlayerIndex];
+                if (currentPlayer.isFinished || rollDiceBtn.disabled) return;
+                
+                rollDiceBtn.disabled = true;
+                toggleItemButtons(false);    
+                diceDiv.classList.add('rolling');
+                renderDice(0); 
+
+                const rollResult = Math.floor(Math.random() * 6) + 1;
+
+                updateMessage(`${currentPlayer.name}さんがサイコロを振ります...`, () => {
+                    diceDiv.classList.remove('rolling');
+                    renderDice(rollResult);
+                    updateMessage(`${currentPlayer.name}さんの出目は**${rollResult}**でした！`, () => {
+                        movePlayerOneStep(rollResult);
+                    });
+                });
+            });
+
+            // --- ウィンドウリサイズ時の位置再計算 ---
+            window.addEventListener('resize', () => {
+                if (gameBoardDiv.style.display !== 'none') {
+                    calculateCellPositions();
+                    players.forEach((p, index) => {
+                        updatePlayerPosition(index);
+                    });
+                }
+            });
+        });
+    </script> 
+</body>
+</html>
